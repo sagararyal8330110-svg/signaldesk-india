@@ -4,3 +4,4 @@ out/
 coverage/
 npm-debug.log*
 *.tsbuildinfo
+demo_out/
