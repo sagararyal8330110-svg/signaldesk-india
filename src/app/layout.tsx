@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "An anonymized, educational market research and paper simulation dashboard.",
 };
 
+/** Provides document metadata, global styles, and the English document shell. */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">

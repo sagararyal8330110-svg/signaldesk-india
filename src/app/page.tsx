@@ -17,7 +17,11 @@ import EvidenceDrawer from "@/components/EvidenceDrawer";
 import PortfolioCard from "@/components/PortfolioCard";
 import ShockSimulator from "@/components/ShockSimulator";
 import { INITIAL_DATASET } from "@/data/anonymizedMarket";
-import { isAnonymizedDataset } from "@/lib/marketValidation";
+import {
+  isAnonymizedDataset,
+  MAX_DATASET_FILE_SIZE_BYTES,
+  sanitizeAnonymizedDataset,
+} from "@/lib/marketValidation";
 import type { AnalysisResponse, AnonymizedDataset, CompanyForecast, FeedItem, FilingPassage } from "@/types/market";
 
 const compliance =
@@ -41,6 +45,7 @@ function CallBadge({ forecast }: { forecast: CompanyForecast }) {
   return <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${style}`}>{forecast.directionalCall}</span>;
 }
 
+/** Renders the anonymized market research and paper-simulation dashboard. */
 export default function HomePage() {
   const [dataset, setDataset] = useState<AnonymizedDataset>(INITIAL_DATASET);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
@@ -50,6 +55,7 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [selectedEvidence, setSelectedEvidence] = useState<FilingPassage | null>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  const initialAnalysisStarted = useRef(false);
 
   const runAnalysis = useCallback(
     async (extraFeedItems: FeedItem[] = [], selectedDataset = dataset) => {
@@ -80,41 +86,64 @@ export default function HomePage() {
   );
 
   useEffect(() => {
+    if (initialAnalysisStarted.current) return;
+    initialAnalysisStarted.current = true;
     void runAnalysis();
   }, [runAnalysis]);
 
-  const selectedCompany = dataset.companies.find((company) => company.code === selectedCode) ?? dataset.companies[0];
-  const selectedForecast = analysis?.forecasts.find((forecast) => forecast.companyCode === selectedCode);
+  const forecastsByCode = useMemo(
+    () => new Map(analysis?.forecasts.map((forecast) => [forecast.companyCode, forecast]) ?? []),
+    [analysis],
+  );
+  const selectedCompany = useMemo(
+    () => dataset.companies.find((company) => company.code === selectedCode) ?? dataset.companies[0],
+    [dataset, selectedCode],
+  );
+  const selectedForecast = forecastsByCode.get(selectedCode);
+  const blockedThreats = useMemo(() => analysis?.blockedThreats ?? [], [analysis]);
   const allPassages = useMemo(
     () => dataset.companies.flatMap((company) => company.filings),
     [dataset],
   );
 
-  const loadFile = async (file?: File) => {
+  const loadFile = useCallback(async (file?: File) => {
     if (!file) return;
     try {
+      if (file.size > MAX_DATASET_FILE_SIZE_BYTES) {
+        throw new Error("Dataset files must be 900 KB or smaller.");
+      }
       const parsed: unknown = JSON.parse(await file.text());
       if (!isAnonymizedDataset(parsed)) {
         throw new Error("Dataset must include companies, macroEvents and feedItems arrays with valid company codes.");
       }
-      setDataset(parsed);
-      setSelectedCode(parsed.companies[0]?.code ?? "");
-      await runAnalysis([], parsed);
+      const cleanDataset = sanitizeAnonymizedDataset(parsed);
+      setDataset(cleanDataset);
+      setSelectedCode(cleanDataset.companies[0]?.code ?? "");
+      await runAnalysis([], cleanDataset);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not read dataset JSON.");
     } finally {
       if (uploadRef.current) uploadRef.current.value = "";
     }
-  };
+  }, [runAnalysis]);
 
-  const openEvidence = (docId: string) => {
+  const openEvidence = useCallback((docId: string) => {
     const passage = allPassages.find((item) => item.docId === docId);
     if (passage) setSelectedEvidence(passage);
     else setError(`Evidence ${docId} is not available in the loaded dataset.`);
-  };
+  }, [allPassages]);
+  const closeEvidence = useCallback(() => setSelectedEvidence(null), []);
+  const runShockAnalysis = useCallback(
+    (items: FeedItem[]) => runAnalysis(items),
+    [runAnalysis],
+  );
 
   return (
-    <main className="min-h-screen bg-canvas">
+    <>
+    <a className="sr-only fixed left-4 top-4 z-[60] rounded bg-white px-4 py-2 font-semibold text-blue-800 shadow focus:not-sr-only" href="#main-content">
+      Skip to main content
+    </a>
+    <main className="min-h-screen bg-canvas" id="main-content">
       <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-[10px] font-bold tracking-wide text-amber-950 sm:text-xs">
         {compliance}
       </div>
@@ -174,7 +203,7 @@ export default function HomePage() {
               </div>
               <div className="divide-y divide-line">
                 {dataset.companies.map((company) => {
-                  const forecast = analysis?.forecasts.find((item) => item.companyCode === company.code);
+                  const forecast = forecastsByCode.get(company.code);
                   const priceDelta = company.lastPriceInr - company.baselinePriceInr;
                   return (
                     <button aria-pressed={selectedCode === company.code} className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${selectedCode === company.code ? "border-l-2 border-blue-700 bg-blue-50/50" : ""}`} key={company.code} onClick={() => setSelectedCode(company.code)} type="button">
@@ -210,11 +239,14 @@ export default function HomePage() {
           </aside>
 
           <div className="space-y-5 lg:col-span-9">
-            <ShockSimulator busy={loading} onRun={(items) => runAnalysis(items)} />
-            {loading && <div className="rounded-xl border border-line bg-white px-5 py-8 text-center text-sm text-muted">Running evidence-grounded analysis…</div>}
+            <ShockSimulator busy={loading} onRun={runShockAnalysis} />
+            <p aria-live="polite" className="sr-only">
+              {loading ? "Recalculating forecasts and portfolio." : analysis ? "Analysis updated." : ""}
+            </p>
+            {loading && <div aria-busy="true" className="rounded-xl border border-line bg-white px-5 py-8 text-center text-sm text-muted" role="status">Running evidence-grounded analysis…</div>}
             {!loading && selectedForecast && (
               <AgentDebateBoard
-                blockedThreats={analysis?.blockedThreats ?? []}
+                blockedThreats={blockedThreats}
                 forecast={selectedForecast}
                 language={language}
                 onCitation={openEvidence}
@@ -237,7 +269,8 @@ export default function HomePage() {
       <div className="mt-8 border-t border-amber-200 bg-amber-50 px-4 py-3 text-center text-[10px] font-bold tracking-wide text-amber-950 sm:text-xs">
         {compliance}
       </div>
-      <EvidenceDrawer onClose={() => setSelectedEvidence(null)} passage={selectedEvidence} />
+      <EvidenceDrawer onClose={closeEvidence} passage={selectedEvidence} />
     </main>
+    </>
   );
 }

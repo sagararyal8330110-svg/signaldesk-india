@@ -291,6 +291,7 @@ function optimizePortfolio(
   };
 }
 
+/** Produces uncertainty-calibrated forecasts, quarantines untrusted feeds, and optimizes paper risk. */
 export function runMultiAgentAnalysis(
   dataset: AnonymizedDataset,
   extraFeedItems: FeedItem[] = [],

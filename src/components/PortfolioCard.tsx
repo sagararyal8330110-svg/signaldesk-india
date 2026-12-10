@@ -1,4 +1,5 @@
 import { BriefcaseBusiness, ShieldAlert } from "lucide-react";
+import { memo } from "react";
 import type { PortfolioSummary } from "@/types/market";
 
 const inr = new Intl.NumberFormat("en-IN", {
@@ -11,7 +12,8 @@ interface PortfolioCardProps {
   portfolio: PortfolioSummary;
 }
 
-export default function PortfolioCard({ portfolio }: PortfolioCardProps) {
+/** Displays risk caps, holdings, and cash reserve for the paper portfolio. */
+export default memo(function PortfolioCard({ portfolio }: PortfolioCardProps) {
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
@@ -86,4 +88,4 @@ export default function PortfolioCard({ portfolio }: PortfolioCardProps) {
       </p>
     </section>
   );
-}
+});

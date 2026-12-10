@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, ChevronRight, ShieldCheck } from "lucide-react";
+import { memo } from "react";
 import type { AgentPerspective, BlockedThreat, CompanyForecast } from "@/types/market";
 
 interface AgentDebateBoardProps {
@@ -57,7 +58,8 @@ function AgentCard({
   );
 }
 
-export default function AgentDebateBoard({
+/** Shows the forecast, agent perspectives, citations, and quarantined threats. */
+export default memo(function AgentDebateBoard({
   forecast,
   blockedThreats,
   language,
@@ -76,7 +78,7 @@ export default function AgentDebateBoard({
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Judge Agent · 4-week view</p>
           <h2 className="mt-1 text-lg font-semibold text-ink">{forecast.thesis}</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">{forecast.explanations[language]}</p>
+          <p lang={language} className="mt-2 text-sm leading-6 text-slate-600">{forecast.explanations[language]}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {forecast.citedClaims.map((claim) => (
               <CitationButton key={claim.docId} {...claim} onCitation={onCitation} />
@@ -94,7 +96,7 @@ export default function AgentDebateBoard({
         <p className="text-xs font-semibold uppercase tracking-wide text-blue-900">
           Plain-language · {language === "en" ? "First-time investor" : "नए निवेशक"}
         </p>
-        <p className="mt-1 text-sm leading-6 text-blue-950">{forecast.explanations[language]}</p>
+        <p lang={language} className="mt-1 text-sm leading-6 text-blue-950">{forecast.explanations[language]}</p>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
@@ -126,5 +128,5 @@ export default function AgentDebateBoard({
       </div>
     </section>
   );
-}
+});
 

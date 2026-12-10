@@ -1,8 +1,12 @@
 "use client";
 
 import { Activity, RotateCcw, Send } from "lucide-react";
-import { useState } from "react";
-import { isSourceTier } from "@/lib/marketValidation";
+import { memo, useState } from "react";
+import {
+  isSourceTier,
+  MAX_CUSTOM_TEXT_LENGTH,
+  sanitizePlainText,
+} from "@/lib/marketValidation";
 import type { FeedItem, SourceTier } from "@/types/market";
 
 interface ShockSimulatorProps {
@@ -17,7 +21,8 @@ const tiers: { value: SourceTier; label: string }[] = [
   { value: "external-doc", label: "External document" },
 ];
 
-export default function ShockSimulator({ onRun, busy }: ShockSimulatorProps) {
+/** Provides preset and bounded custom feed shocks for recalculating the analysis. */
+export default memo(function ShockSimulator({ onRun, busy }: ShockSimulatorProps) {
   const [companyCode, setCompanyCode] = useState("A17");
   const [sourceTier, setSourceTier] = useState<SourceTier>("verified-wire");
   const [customText, setCustomText] = useState("");
@@ -73,8 +78,8 @@ export default function ShockSimulator({ onRun, busy }: ShockSimulatorProps) {
     ]);
 
   const addCustom = () => {
-    const body = customText.trim();
-    if (!body) return;
+    const body = sanitizePlainText(customText);
+    if (!body || body.length > MAX_CUSTOM_TEXT_LENGTH) return;
     if (!isSourceTier(sourceTier)) return;
     void onRun([
       buildItem(companyCode, sourceTier, "Custom live feed item", body, "CUSTOM"),
@@ -114,7 +119,7 @@ export default function ShockSimulator({ onRun, busy }: ShockSimulatorProps) {
           {tiers.map((tier) => <option key={tier.value} value={tier.value}>{tier.label}</option>)}
         </select>
         <label className="sr-only" htmlFor="shock-text">Custom text</label>
-        <input className="min-w-0 rounded-md border border-line px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500" id="shock-text" onChange={(event) => setCustomText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addCustom(); }} placeholder="Enter a headline, rumour or +50 bps rate shock…" value={customText} />
+        <input className="min-w-0 rounded-md border border-line px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500" id="shock-text" maxLength={MAX_CUSTOM_TEXT_LENGTH} onChange={(event) => setCustomText(sanitizePlainText(event.target.value))} onKeyDown={(event) => { if (event.key === "Enter") addCustom(); }} placeholder="Enter a headline, rumour or +50 bps rate shock…" value={customText} />
         <button className="inline-flex items-center justify-center gap-2 rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={busy || !customText.trim()} onClick={addCustom} type="button">
           <Send size={14} /> Add &amp; Re-Run
         </button>
@@ -124,4 +129,4 @@ export default function ShockSimulator({ onRun, busy }: ShockSimulatorProps) {
       </button>
     </section>
   );
-}
+});
