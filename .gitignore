@@ -2,6 +2,10 @@ node_modules/
 .next/
 out/
 coverage/
+.vitest/
 npm-debug.log*
 *.tsbuildinfo
+demo_out/
+
+coverage/
 demo_out/

@@ -67,7 +67,7 @@ export default memo(function EvidenceDrawer({ passage, onClose }: EvidenceDrawer
             <h2 className="mt-2 text-xl font-semibold text-ink">{passage.title}</h2>
             <p className="mt-1 text-sm text-muted">{passage.docId} · {passage.section}</p>
           </div>
-          <button aria-label="Close evidence" className="rounded-md p-2 text-slate-500 hover:bg-slate-100" onClick={onClose} ref={closeButtonRef} type="button">
+          <button aria-label="Close evidence" className="rounded-md p-2 text-slate-600 hover:bg-slate-100" onClick={onClose} ref={closeButtonRef} type="button">
             <X size={20} />
           </button>
         </div>

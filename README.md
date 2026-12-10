@@ -1,78 +1,146 @@
-# SignalDesk India
+# SignalDesk India — Signal in the Noise
 
-**Signal in the Noise** is an educational market-research and paper-simulation dashboard built for the Promptwaves hackathon. Company identifiers, filing extracts, dates, and scaled prices in the included sample are anonymized. The deterministic demo is not connected to a live exchange or a real portfolio.
+SignalDesk India is an educational market-research and paper-simulation dashboard for the **Promptwaves hackathon, Signal in the Noise track**. It demonstrates evidence-grounded company research, a deterministic multi-perspective debate, input quarantine, and portfolio risk limits using an anonymized frozen dataset.
 
-> **EDUCATIONAL RESEARCH & PAPER SIMULATION ONLY — NOT INVESTMENT ADVICE · NO GUARANTEED RETURNS · ANONYMIZED DATASET ONLY.**
+> **EDUCATIONAL RESEARCH & PAPER SIMULATION ONLY — NOT INVESTMENT ADVICE · NO GUARANTEED RETURNS · ANONYMIZED DATA ONLY.**
 
-## Requirements traceability
+The sample is not connected to a live exchange, brokerage, WhatsApp, or a generative-AI service. Its figures are illustrative model outputs, not investment recommendations or historical performance.
 
-| Hackathon objective | Implementation |
+## Six-pillar requirements traceability
+
+| Pillar | Exact implementation |
 | --- | --- |
-| Multi-agent debate | `src/lib/quantEngine.ts`: `buildForecast` creates the Fundamental Analyst, Forensic Skeptic, and Macro Strategist perspectives; `runMultiAgentAnalysis` returns them in each forecast. `src/components/AgentDebateBoard.tsx`: renders the debate and Judge view. |
-| Passage-level citations | `src/lib/quantEngine.ts`: `validCitations` restricts claims to filing `docId`s in the dataset evidence index. `src/types/market.ts`: `FilingPassage` and `CitedClaim`. `src/components/EvidenceDrawer.tsx`: displays the cited passage and metrics. |
-| Brier probability calibration | `src/lib/quantEngine.ts`: `buildForecast` computes raw probability and shrinks it toward 50% according to volatility and quarantined threat counts. `src/types/market.ts`: `CompanyForecast.rawProbabilityPct` and `probabilityPct`. The standard Brier score used to evaluate forecasts against observed outcomes is `BS = (1/N) Σ (pᵢ − oᵢ)²`, where `pᵢ` is a forecast probability from 0 to 1 and `oᵢ` is the observed binary outcome. Lower scores are better. The bundled anonymized data has no observed outcomes, so the demo cannot calculate a historical Brier score; its uncertainty shrinkage is not presented as empirical Brier-score validation. |
-| Manipulation and prompt-injection firewall | `src/lib/quantEngine.ts`: `scanFeed` quarantines prompt-injection patterns, social rumours, and rumour phrases before scoring. `src/lib/marketValidation.ts`: `isFeedItem`, bounded text checks, and sanitizers validate custom shocks and uploaded filing text. `tests/securityFirewall.test.ts`: adversarial, boundary, and sanitation tests. |
-| ₹10,00,000 risk-capped portfolio | `src/lib/quantEngine.ts`: `optimizePortfolio` applies a 25% stock cap, 40% sector cap, 10% cash minimum, and 8% estimated drawdown ceiling. `src/types/market.ts`: `PortfolioSummary` and `PortfolioHolding`. `src/components/PortfolioCard.tsx`: portfolio presentation. |
-| English/Hindi plain-language UX | `src/lib/quantEngine.ts`: `buildForecast` produces `explanations.en` and `explanations.hi`. `src/app/page.tsx`: language toggle state. `src/components/AgentDebateBoard.tsx`: renders the selected explanation with its language marked for assistive technology. |
-| Live market shock console | `src/components/ShockSimulator.tsx`: preset RBI, rumour, and prompt-injection scenarios plus bounded custom shocks. `src/app/api/analyze/route.ts`: validates and sanitizes bounded analysis requests. `src/lib/quantEngine.ts`: `runMultiAgentAnalysis` recalculates forecasts and portfolio risk. |
+| Multi-Agent Research & Debate | `src/lib/quantEngine.ts`: `buildForecast` constructs Fundamental Analyst, Forensic Skeptic, and Macro Strategist perspectives and computes the final call, thesis, and probability. `runMultiAgentAnalysis` orchestrates the analysis. `src/components/AgentDebateBoard.tsx` presents the Judge Agent view. |
+| Passage-Level Citation Verification | `src/lib/quantEngine.ts`: `runMultiAgentAnalysis` builds `evidenceIndex` from filing `docId`s; `validCitations` filters unsourced claims. `src/components/AgentDebateBoard.tsx`: `CitationButton` formats `[DocID §Section]`. `src/components/EvidenceDrawer.tsx` displays the matching passage and metrics. |
+| Brier-Calibrated 4-Week Probability Forecasting | `src/lib/quantEngine.ts`: `buildForecast` computes raw probability and uncertainty-shrunk probability for the four-week view. The shrinkage uses volatility and quarantined-rumour noise. The standard Brier score formula and the limits of this sample are documented below. |
+| Pre-Agent Manipulation & Prompt-Injection Firewall | `src/lib/quantEngine.ts`: `runMultiAgentAnalysis` calls `scanFeed` before `buildForecast`; suspicious overrides and unverified rumours are quarantined from the trusted feed. `src/lib/marketValidation.ts` bounds and normalizes uploaded documents and custom shocks. |
+| Risk-Capped ₹10,00,000 Paper Portfolio | `src/lib/quantEngine.ts`: `optimizePortfolio` applies stock, sector, cash, and drawdown guardrails and calculates the estimated Sharpe ratio. `src/components/PortfolioCard.tsx` displays the portfolio. |
+| Bilingual Plain-Language Retail UX & Live Market Shock Console | `src/app/page.tsx` provides the English/हिन्दी toggle; `src/lib/quantEngine.ts` produces both explanations; `src/components/AgentDebateBoard.tsx` renders the selected language. `src/components/ShockSimulator.tsx` provides the RBI hike, rumour, poisoned-document, and bounded custom-shock scenarios; `src/app/api/analyze/route.ts` validates and sanitizes requests. |
 
-### Probability calibration note
+## Approach and Logic
 
-The engine computes `calibrationShrink = min(0.38, volatilityPct / 150 + relevantThreatNoise × 0.045 + threats.length × 0.008)` and then:
+The four-week forecast starts with filing-derived financial metrics and the frozen macro baseline, then applies rate shocks and modeled volatility. `applyBrierCalibratedUncertaintyAdjustment` in `src/lib/quantEngine.ts` shrinks that raw probability toward 50% as volatility and quarantined-threat noise increase. The resulting `calibrationMethod` metadata is `brier-uncertainty-shrinkage`.
+
+The Brier loss for one binary outcome is **Brier Score = (p - o)^2**, where `p` is the predicted probability from 0 to 1 and `o` is the observed outcome (0 or 1). The available anonymized sample has no outcome labels, so the engine cannot calculate an empirical Brier score; its Brier-inspired adjustment is a transparent uncertainty shrinkage, not historical score fitting or validation.
+
+## How the Solution Works
+
+`runMultiAgentAnalysis` quarantines untrusted feed items before producing company forecasts. Forecasts combine filing metrics, macro-rate effects, and uncertainty shrinkage; the portfolio optimizer then applies stock, sector, cash, and drawdown caps. For the four-week probability, the adjustment is `round(50 + (rawProbabilityPct - 50) × (1 - calibrationShrink))`, pulling uncertain estimates toward 50%. This is the documented Brier-informed adjustment, not an empirically measured Brier calibration because observed outcomes are absent.
+
+### 1. Multi-Agent Research & Debate
+
+`buildForecast` in `src/lib/quantEngine.ts` creates three distinct `AgentPerspective` records:
+
+- **Fundamental Analyst** summarizes filing-derived growth, margin, leverage, and ROE.
+- **Forensic Skeptic** reports whether feed threats were quarantined.
+- **Macro Strategist** describes the rate scenario and modeled volatility.
+
+The same function combines the evidence and perspectives into the final `CompanyForecast` fields: `directionalCall`, `probabilityPct`, `thesis`, and bilingual explanations. This deterministic final view is presented as **Judge Agent** in `src/components/AgentDebateBoard.tsx`. `runMultiAgentAnalysis` runs the firewall, forecast generation, and portfolio optimizer for the full dataset.
+
+### 2. Passage-Level Citation Verification
+
+`runMultiAgentAnalysis` creates `evidenceIndex` as a set of `docId`s from the dataset’s `FilingPassage` records. `validCitations` in `src/lib/quantEngine.ts` retains a `CitedClaim` only when its `docId` exists in that set, preventing unsupported document IDs from appearing as evidence. `CitationButton` in `src/components/AgentDebateBoard.tsx` displays the citation as `[DocID §Section]`; selecting it opens `EvidenceDrawer`, which shows the exact filing passage, section, and metrics. The invalid-ID filter is tested in `tests/quantEngine.test.ts`.
+
+### 3. Brier-Calibrated 4-Week Probability Forecasting
+
+The standard Brier score evaluates probabilistic forecasts against observed binary outcomes:
 
 ```text
-probabilityPct = round(50 + (rawProbabilityPct - 50) × (1 - calibrationShrink))
+BS = (1 / N) × Σ (pᵢ − oᵢ)²
 ```
 
-This is uncertainty-based shrinkage toward 50%, not a learned calibration model. The Brier score formula above describes how forecast quality can be measured once outcomes are available.
+Here, `pᵢ` is a forecast probability from 0 to 1, `oᵢ` is the observed outcome (0 or 1), and lower scores are better. For a single forecast, **Brier Score = (p - o)^2**. The bundled anonymized sample has no outcome labels, so it cannot produce an empirical Brier score. The engine is transparent about this limitation: its forecast is uncertainty-shrunk, not trained or historically validated against Brier scores.
+
+In `buildForecast`, raw probability is derived from averaged filing metrics and rate impact. The uncertainty factor is:
+
+```text
+calibrationShrink =
+  min(0.38, volatilityPct / 150
+      + relevantThreatNoise × 0.045
+      + threats.length × 0.008)
+
+probabilityPct =
+  round(50 + (rawProbabilityPct − 50) × (1 − calibrationShrink))
+```
+
+Thus, higher modeled volatility and rumour/manipulation noise shrink the forecast toward 50%. The `CompanyForecast` describes a four-week research scenario, not a promise or measured hit rate.
+
+### 4. Pre-Agent Manipulation & Prompt-Injection Firewall
+
+`runMultiAgentAnalysis` invokes `scanFeed` before any company forecast is built. `scanFeed` quarantines:
+
+- social-rumour source tiers and detected “viral forward” / “no exchange filing” rumour phrases;
+- embedded instruction patterns such as “system override,” “ignore previous instructions,” allocation-to-100% requests, and HTML-comment payloads.
+
+Quarantined items are returned as `BlockedThreat`s and excluded from the trusted feed used for rate scoring. The firewall is deterministic pattern matching and defense in depth, not a guarantee that every malicious input can be identified. Request sizes, document lengths, and shock text are bounded and normalized in `src/lib/marketValidation.ts` and `src/app/api/analyze/route.ts`; React renders user text as text rather than injecting HTML. See `SECURITY.md` and `tests/securityFirewall.test.ts`.
+
+### 5. Risk-Capped ₹10,00,000 Paper Portfolio
+
+`optimizePortfolio` in `src/lib/quantEngine.ts` uses paper capital of **₹10,00,000** and:
+
+- excludes forecasts called `Underperform`;
+- limits a single holding to **25%** of capital and a sector to **40%**;
+- keeps at least **10%** of capital in cash;
+- caps each estimated holding drawdown and total modeled stress drawdown at **8%**;
+- reports `estimatedSharpeRatio`, calculated from weighted expected alpha divided by weighted volatility (or zero when weighted volatility is zero).
+
+`PortfolioSummary` and `PortfolioHolding` in `src/types/market.ts` define the output contract. `tests/portfolioRisk.test.ts` exercises exact stock, sector, and cash boundaries, stress drawdown, and empty/Underperform-only portfolios.
+
+### 6. Bilingual Plain-Language Retail UX & Live Market Shock Console
+
+The language controls in `src/app/page.tsx` expose English and **हिन्दी** choices with `aria-pressed` state. `buildForecast` creates `explanations.en` and `explanations.hi`; `AgentDebateBoard` displays the selected explanation and marks its language for assistive technology.
+
+`ShockSimulator` in `src/components/ShockSimulator.tsx` provides:
+
+1. A verified-wire **+50 bps RBI rate-hike** scenario.
+2. A simulated **fake WhatsApp-style viral-forward rumour** (a local scenario, not a WhatsApp integration).
+3. A **poisoned-document prompt-injection** scenario.
+4. A custom feed shock, limited to 2,000 characters, and a reset action.
+
+The console calls `POST /api/analyze` in `src/app/api/analyze/route.ts`; validated inputs are passed through `runMultiAgentAnalysis`, and forecasts plus the risk-capped portfolio are recalculated. `tests/quantEngine.test.ts`, `tests/securityFirewall.test.ts`, and `tests/accessibility.test.ts` cover the scenario, bilingual rendering, and accessible status controls.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  User[User] --> UI[Next.js dashboard]
-  UI --> Upload[Dataset upload and shock console]
+  User[User] --> Dashboard[Next.js dashboard]
+  Dashboard --> Upload[Dataset upload or shock console]
   Upload --> API[POST /api/analyze]
   API --> Validate[Shape, length, and text validation]
-  Validate --> Engine[runMultiAgentAnalysis]
-  Engine --> Firewall[scanFeed]
-  Firewall --> Forecast[buildForecast and citations]
-  Forecast --> Portfolio[optimizePortfolio]
-  Forecast --> Response[AnalysisResponse]
-  Portfolio --> Response
-  Response --> UI
-  UI --> Debate[Agent debate and evidence drawer]
-  UI --> PortfolioView[Risk-capped portfolio]
+  Validate --> Analysis[runMultiAgentAnalysis]
+  Analysis --> Firewall[scanFeed before forecasts]
+  Firewall --> Forecast[buildForecast and validCitations]
+  Forecast --> Debate[Analyst perspectives and Judge view]
+  Forecast --> Optimizer[optimizePortfolio]
+  Debate --> Response[AnalysisResponse]
+  Optimizer --> Response
+  Response --> Dashboard
+  Dashboard --> Evidence[Passage-level evidence drawer]
+  Dashboard --> Portfolio[Risk-capped paper portfolio]
 ```
 
-- **Next.js App Router** serves the dashboard and `POST /api/analyze`.
-- **TypeScript** defines the anonymized dataset, filing evidence, forecast, and portfolio contracts in `src/types/market.ts`.
-- **Deterministic analysis** generates three named analyst perspectives and a Judge-facing forecast. It does not call an external generative-AI service.
-- **Evidence citations** are tied to the loaded filing set. Select a citation to inspect its passage and extracted financial metrics.
-- **Input limits** cap dataset uploads at 900 KB, API requests at 1 MB, custom feed text at 2,000 characters, and filing passage text at 10,000 characters. Untrusted control characters are removed before user-provided text is analyzed or displayed. React renders the remaining content as text, not HTML.
-- **Security headers** are configured in `next.config.ts`; scripts and styles allow Next.js inline bootstrap/style behavior without enabling `unsafe-eval`.
+All market data is defined in `src/data/anonymizedMarket.ts`; shared input/output contracts are in `src/types/market.ts`. Security headers are configured in `next.config.ts`. The debate and forecast engine is deterministic and does not send user data to an external AI service.
 
-All figures are educational model outputs, not investment advice or performance guarantees. The current agent debate is a transparent deterministic prototype, not a deployed generative-AI service. It does not access camera or microphone APIs.
+## Setup and commands
 
-## Local development and verification
-
-Requires Node.js and npm versions compatible with the lockfile.
+Use Node.js and npm versions supported by the lockfile.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Run the checks used by CI:
+Run unit tests and build the production application:
 
 ```bash
-npm run lint
 npm test
 npm run build
 ```
 
-Generate a V8 coverage report:
+Additional verification:
 
 ```bash
+npx tsc --noEmit
+npm run lint
 npm run test:coverage
 ```

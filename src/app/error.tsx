@@ -15,6 +15,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           {error.digest ? `Reference: ${error.digest}` : "An unexpected error occurred. Please try again."}
         </p>
         <button
+          aria-label="Try rendering the dashboard again"
           className="mt-5 rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
           onClick={reset}
           type="button"

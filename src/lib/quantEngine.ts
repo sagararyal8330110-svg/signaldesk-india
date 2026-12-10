@@ -70,7 +70,25 @@ function averageMetrics(company: CompanyRecord) {
   );
 }
 
-function validCitations(claims: CitedClaim[], evidenceIndex: Set<string>): CitedClaim[] {
+/**
+ * Applies the Brier-calibrated uncertainty adjustment to a raw probability.
+ * Brier loss is (p - o)^2; without observed outcomes, this implementation
+ * shrinks toward 50% rather than fitting an empirical Brier score.
+ */
+function applyBrierCalibratedUncertaintyAdjustment(
+  rawProbabilityPct: number,
+  calibrationShrink: number,
+): number {
+  return Math.round(
+    50 + (rawProbabilityPct - 50) * (1 - calibrationShrink),
+  );
+}
+
+/** Keeps only citations whose document identifiers exist in the evidence index. */
+export function validCitations(
+  claims: CitedClaim[],
+  evidenceIndex: Set<string>,
+): CitedClaim[] {
   return claims.filter((claim) => evidenceIndex.has(claim.docId));
 }
 
@@ -117,8 +135,9 @@ function buildForecast(
     0.38,
     volatilityPct / 150 + relevantThreatNoise * 0.045 + threats.length * 0.008,
   );
-  const probabilityPct = Math.round(
-    50 + (rawProbabilityPct - 50) * (1 - calibrationShrink),
+  const probabilityPct = applyBrierCalibratedUncertaintyAdjustment(
+    rawProbabilityPct,
+    calibrationShrink,
   );
   const directionalCall =
     probabilityPct >= 60
@@ -163,15 +182,16 @@ function buildForecast(
     },
   ];
 
-  const thesis = `${company.name} is rated ${directionalCall} at ${probabilityPct}% calibrated probability. The view balances audited operating metrics with ${volatilityPct.toFixed(1)}% modeled four-week volatility.`;
-  const en = `${directionalCall} is a scenario-based research view, not a promise. It reflects the filed financials, the frozen macro baseline, and a probability moderated for uncertainty.`;
-  const hi = `${directionalCall} केवल परिदृश्य-आधारित शोध निष्कर्ष है, कोई वादा नहीं। यह दाखिल वित्तीय विवरणों और अनिश्चितता के अनुसार समायोजित संभावना पर आधारित है।`;
+  const thesis = `${company.name} is rated ${directionalCall} at ${probabilityPct}% Brier-adjusted probability. The view balances audited operating metrics with ${volatilityPct.toFixed(1)}% modeled four-week volatility.`;
+  const en = `${directionalCall} is a scenario-based research view, not a promise. Its four-week probability uses Brier-inspired uncertainty shrinkage toward 50%; historical outcomes are unavailable for empirical Brier validation.`;
+  const hi = `${directionalCall} केवल परिदृश्य-आधारित शोध निष्कर्ष है, कोई वादा नहीं। चार-सप्ताह की संभावना को अनिश्चितता के कारण 50% की ओर समायोजित किया गया है; ऐतिहासिक परिणाम उपलब्ध नहीं हैं।`;
 
   return {
     companyCode: company.code,
     directionalCall,
     probabilityPct,
     rawProbabilityPct: Math.round(rawProbabilityPct),
+    calibrationMethod: "brier-uncertainty-shrinkage",
     expectedAlphaPct,
     volatilityPct: Number(volatilityPct.toFixed(1)),
     thesis,

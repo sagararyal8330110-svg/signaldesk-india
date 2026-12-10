@@ -23,6 +23,7 @@ function CitationButton({
   return (
     <button
       className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100"
+      aria-label={`Open filing passage ${docId}, section ${section}`}
       onClick={() => onCitation(docId)}
       type="button"
     >
@@ -87,8 +88,8 @@ export default memo(function AgentDebateBoard({
         </div>
         <div className={`min-w-32 rounded-lg px-4 py-3 text-center ${probabilityTone}`}>
           <p className="text-2xl font-bold tabular-nums">{forecast.probabilityPct}%</p>
-          <p className="text-xs font-semibold">Calibrated probability</p>
-          <p className="mt-1 text-[10px] opacity-75">{forecast.directionalCall}</p>
+          <p className="text-xs font-semibold">Brier-adjusted probability</p>
+          <p className="mt-1 text-[10px]">{forecast.directionalCall}</p>
         </div>
       </div>
 

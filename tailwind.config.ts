@@ -6,7 +6,7 @@ const config: Config = {
     extend: {
       colors: {
         ink: "#0F172A",
-        muted: "#64748B",
+        muted: "#475569",
         line: "#E2E8F0",
         canvas: "#F8FAFC",
       },

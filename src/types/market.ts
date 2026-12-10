@@ -87,6 +87,7 @@ export interface CompanyForecast {
   directionalCall: DirectionalCall;
   probabilityPct: number;
   rawProbabilityPct: number;
+  calibrationMethod: "brier-uncertainty-shrinkage";
   expectedAlphaPct: number;
   volatilityPct: number;
   thesis: string;

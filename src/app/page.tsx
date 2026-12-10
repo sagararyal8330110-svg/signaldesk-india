@@ -160,12 +160,12 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="hidden text-xs text-muted sm:inline">{dataset.name}</span>
             <input accept=".json,application/json" className="hidden" onChange={(event) => void loadFile(event.target.files?.[0])} ref={uploadRef} type="file" />
-            <button className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => uploadRef.current?.click()} type="button">
+            <button aria-label="Load anonymized dataset JSON" className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => uploadRef.current?.click()} type="button">
               <FileUp size={15} /> Load Dataset JSON
             </button>
-            <div className="flex rounded-md border border-line p-0.5" aria-label="Explanation language">
-              <button aria-pressed={language === "en"} className={`rounded px-2 py-1.5 text-xs font-semibold ${language === "en" ? "bg-blue-700 text-white" : "text-slate-600"}`} onClick={() => setLanguage("en")} type="button">English</button>
-              <button aria-pressed={language === "hi"} className={`rounded px-2 py-1.5 text-xs font-semibold ${language === "hi" ? "bg-blue-700 text-white" : "text-slate-600"}`} onClick={() => setLanguage("hi")} type="button">हिन्दी</button>
+            <div aria-label="Explanation language" className="flex rounded-md border border-line p-0.5" role="group">
+              <button aria-label="Show English explanations" aria-pressed={language === "en"} className={`rounded px-2 py-1.5 text-xs font-semibold ${language === "en" ? "bg-blue-700 text-white" : "text-slate-600"}`} onClick={() => setLanguage("en")} type="button">English</button>
+              <button aria-label="Show Hindi explanations" aria-pressed={language === "hi"} className={`rounded px-2 py-1.5 text-xs font-semibold ${language === "hi" ? "bg-blue-700 text-white" : "text-slate-600"}`} onClick={() => setLanguage("hi")} type="button">हिन्दी</button>
             </div>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function HomePage() {
         {error && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
             <AlertCircle size={17} /> {error}
-            <button className="ml-auto text-xs font-semibold underline" onClick={() => setError("")} type="button">Dismiss</button>
+            <button aria-label="Dismiss error message" className="ml-auto text-xs font-semibold underline" onClick={() => setError("")} type="button">Dismiss</button>
           </div>
         )}
 
@@ -206,7 +206,7 @@ export default function HomePage() {
                   const forecast = forecastsByCode.get(company.code);
                   const priceDelta = company.lastPriceInr - company.baselinePriceInr;
                   return (
-                    <button aria-pressed={selectedCode === company.code} className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${selectedCode === company.code ? "border-l-2 border-blue-700 bg-blue-50/50" : ""}`} key={company.code} onClick={() => setSelectedCode(company.code)} type="button">
+                    <button aria-label={`Select ${company.name} forecast`} aria-pressed={selectedCode === company.code} className={`block w-full px-4 py-3 text-left hover:bg-slate-50 ${selectedCode === company.code ? "border-l-2 border-blue-700 bg-blue-50/50" : ""}`} key={company.code} onClick={() => setSelectedCode(company.code)} type="button">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-ink">{company.name}</span>
                         {forecast && <CallBadge forecast={forecast} />}
@@ -225,7 +225,7 @@ export default function HomePage() {
               </div>
             </section>
             <section className="rounded-xl border border-line bg-white p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Macro event ledger</h3>
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Macro event ledger</h2>
               <ul className="mt-3 space-y-3">
                 {dataset.macroEvents.map((event) => (
                   <li className="border-l-2 border-blue-200 pl-3" key={event.id}>
@@ -240,10 +240,7 @@ export default function HomePage() {
 
           <div className="space-y-5 lg:col-span-9">
             <ShockSimulator busy={loading} onRun={runShockAnalysis} />
-            <p aria-live="polite" className="sr-only">
-              {loading ? "Recalculating forecasts and portfolio." : analysis ? "Analysis updated." : ""}
-            </p>
-            {loading && <div aria-busy="true" className="rounded-xl border border-line bg-white px-5 py-8 text-center text-sm text-muted" role="status">Running evidence-grounded analysis…</div>}
+            {loading && <div aria-busy="true" className="rounded-xl border border-line bg-white px-5 py-8 text-center text-sm text-muted">Running evidence-grounded analysis…</div>}
             {!loading && selectedForecast && (
               <AgentDebateBoard
                 blockedThreats={blockedThreats}
@@ -263,7 +260,7 @@ export default function HomePage() {
             )}
           </div>
         </div>
-        <p className="mt-5 text-center text-[10px] text-slate-400">Analysis generated {analysis ? new Date(analysis.generatedAt).toLocaleString("en-IN") : "—"} · English and Hindi explanations are informational translations.</p>
+        <p className="mt-5 text-center text-[10px] text-slate-600">Analysis generated {analysis ? new Date(analysis.generatedAt).toLocaleString("en-IN") : "—"} · English and Hindi explanations are informational translations.</p>
       </div>
 
       <div className="mt-8 border-t border-amber-200 bg-amber-50 px-4 py-3 text-center text-[10px] font-bold tracking-wide text-amber-950 sm:text-xs">

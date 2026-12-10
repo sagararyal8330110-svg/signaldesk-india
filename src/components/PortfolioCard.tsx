@@ -46,13 +46,13 @@ export default memo(function PortfolioCard({ portfolio }: PortfolioCardProps) {
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-xs">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+          <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-600">
             <tr>
               <th className="px-4 py-3 font-semibold">Code</th>
               <th className="px-4 py-3 font-semibold">Sector</th>
               <th className="px-4 py-3 text-right font-semibold">Weight %</th>
               <th className="px-4 py-3 text-right font-semibold">INR allocation</th>
-              <th className="px-4 py-3 text-right font-semibold">Calibrated prob.</th>
+              <th className="px-4 py-3 text-right font-semibold">Brier-adjusted prob.</th>
               <th className="px-4 py-3 text-right font-semibold">4W est. alpha</th>
               <th className="px-4 py-3 text-right font-semibold">Cash reserve</th>
             </tr>

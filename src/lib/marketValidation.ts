@@ -12,7 +12,7 @@ export const MAX_PASSAGE_TEXT_LENGTH = 10_000;
 export const MAX_DATASET_FILE_SIZE_BYTES = 900_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isBoundedString(value: unknown, maxLength: number): value is string {
@@ -25,7 +25,10 @@ function isNumber(value: unknown): value is number {
 
 /** Removes non-printing control characters from untrusted plain text. */
 export function sanitizePlainText(value: string): string {
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+  return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/<\/?[A-Za-z][^>]*>/g, "")
+    .trim();
 }
 
 /** Returns a feed item with untrusted display text normalized for plain-text rendering. */

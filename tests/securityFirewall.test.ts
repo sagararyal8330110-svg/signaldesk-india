@@ -1,7 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import AgentDebateBoard from "../src/components/AgentDebateBoard";
 import { INITIAL_DATASET } from "../src/data/anonymizedMarket";
 import {
   isAnonymizedDataset,
+  isFilingPassage,
   isFeedItem,
   MAX_CUSTOM_TEXT_LENGTH,
   MAX_PASSAGE_TEXT_LENGTH,
@@ -125,5 +129,44 @@ describe("feed firewall and untrusted input validation", () => {
     const cleanDataset = sanitizeAnonymizedDataset(dataset);
     expect(cleanDataset.companies[0].filings[0].text).toBe("evidence text");
     expect(dataset.companies[0].filings[0].text).toContain("\u0000");
+  });
+
+  it("strips script tags from sanitized shocks and escapes untrusted headlines in rendered UI", () => {
+    const scriptShock = {
+      ...customFeedItem,
+      sourceTier: "social-rumour" as const,
+      headline: "<script>alert(1)</script>",
+      body: "viral forward",
+    };
+    const sanitizedShock = sanitizeFeedItem(scriptShock);
+    const result = runMultiAgentAnalysis(INITIAL_DATASET, [scriptShock]);
+    const forecast = result.forecasts[0];
+    const markup = renderToStaticMarkup(createElement(AgentDebateBoard, {
+      forecast,
+      blockedThreats: result.blockedThreats,
+      language: "en",
+      onCitation: () => undefined,
+    }));
+
+    expect(sanitizedShock.headline).toBe("alert(1)");
+    expect(markup).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(markup).not.toContain("<script>alert(1)</script>");
+  });
+
+  it("rejects malformed filing, company, and macro-event values", () => {
+    const company = INITIAL_DATASET.companies[0];
+    const filing = company.filings[0];
+    const event = INITIAL_DATASET.macroEvents[0];
+
+    expect(isFilingPassage(null)).toBe(false);
+    expect(isFilingPassage({ ...filing, metrics: [] })).toBe(false);
+    expect(isAnonymizedDataset({
+      ...INITIAL_DATASET,
+      companies: [{ ...company, filings: [[]] }],
+    })).toBe(false);
+    expect(isAnonymizedDataset({
+      ...INITIAL_DATASET,
+      macroEvents: [{ ...event, repoRateChangeBps: Number.NaN }],
+    })).toBe(false);
   });
 });
